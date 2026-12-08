@@ -169,3 +169,37 @@ test('the employee list shows 50 employees per page', function () {
         ->and($employees->count())->toBe(50)
         ->and($employees->total())->toBe(51);
 });
+
+test('the search filters active employees by name, pis and position', function (string $search) {
+    Employee::factory()->create(['name' => 'Maria Procurada', 'pis' => '11122233344', 'position' => 'Soldador']);
+    Employee::factory()->create(['name' => 'João Outro', 'pis' => '99988877766', 'position' => 'Pedreiro']);
+
+    Livewire::test(EmployeeIndex::class)
+        ->set('search', $search)
+        ->assertSee('Maria Procurada')
+        ->assertDontSee('João Outro');
+})->with(['name' => 'Procurada', 'pis' => '1112223', 'position' => 'Soldador']);
+
+test('the search filters inactive employees', function () {
+    Employee::factory()->terminated()->create(['name' => 'Maria Desligada']);
+    Employee::factory()->terminated()->create(['name' => 'João Desligado']);
+    Employee::factory()->create(['name' => 'Maria Ativa']);
+
+    Livewire::test(EmployeeIndex::class)
+        ->set('filterEmployee', 'with_recision_date')
+        ->set('search', 'Maria')
+        ->assertSee('Maria Desligada')
+        ->assertDontSee('João Desligado')
+        ->assertDontSee('Maria Ativa');
+});
+
+test('the search is kept in the url', function () {
+    Employee::factory()->create(['name' => 'Maria Procurada']);
+    Employee::factory()->create(['name' => 'João Outro']);
+
+    Livewire::withQueryParams(['search' => 'Procurada'])
+        ->test(EmployeeIndex::class)
+        ->assertSet('search', 'Procurada')
+        ->assertSee('Maria Procurada')
+        ->assertDontSee('João Outro');
+});

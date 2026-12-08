@@ -11,6 +11,7 @@ use DomainException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
@@ -23,7 +24,8 @@ class EmployeeIndex extends Component
     use WithFileUploads;
     use WithPagination;
 
-    public $search;
+    #[Url(except: '')]
+    public string $search = '';
 
     public $filterEmployee = 'without_recision_date';
 
@@ -180,9 +182,9 @@ class EmployeeIndex extends Component
         $employees = Employee::query()
             ->when($this->filterEmployee, function ($query) {
                 if ($this->filterEmployee === 'without_recision_date') {
-                    $query->whereNull('recision_date')->orWhere('recision_date', '');
+                    $query->whereNull('recision_date');
                 } else {
-                    $query->WhereNot('recision_date', '');
+                    $query->whereNotNull('recision_date');
                 }
             })->when($this->search, function ($query) {
                 $query->where(function ($q) {
